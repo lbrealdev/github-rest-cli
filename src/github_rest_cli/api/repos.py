@@ -78,7 +78,7 @@ def list_repositories(
             return None
 
         repos.extend(response.json())
-        next_url = response.links.get("next", {}).get("url")
+        next_url = base.next_page_url(response)
         next_params = None
 
     return format_repo_list(repos, output_format)

@@ -1,3 +1,5 @@
+import pytest
+
 from github_rest_cli import api
 
 BACKWARD_COMPATIBLE_EXPORTS = [
@@ -16,6 +18,7 @@ BACKWARD_COMPATIBLE_EXPORTS = [
     "update_repository",
 ]
 
+GET_API_URL_FUNCTION = "github_rest_cli.api.base.get_api_url"
 GET_HEADERS_FUNCTION = "github_rest_cli.api.base.get_headers"
 FETCH_USER_FUNCTION = "github_rest_cli.api.base.fetch_user"
 REQUEST_HANDLER_FUNCTION = "github_rest_cli.api.base.request_with_handling"
@@ -204,6 +207,7 @@ def test_list_repositories_org_fetch_all_follows_link_headers(mocker):
     first = mocker.Mock()
     first.status_code = 200
     first.json.return_value = [SAMPLE_REPO]
+    first.url = "https://api.github.com/orgs/my-org/repos"
     first.links = {"next": {"url": "https://api.github.com/orgs/my-org/repos?page=2"}}
 
     second = mocker.Mock()
@@ -242,6 +246,7 @@ def test_list_repositories_fetch_all_follows_link_headers(mocker):
     first = mocker.Mock()
     first.status_code = 200
     first.json.return_value = [page1]
+    first.url = "https://api.github.com/user/repos"
     first.links = {"next": {"url": "https://api.github.com/user/repos?page=2"}}
 
     second = mocker.Mock()
@@ -264,3 +269,94 @@ def test_list_repositories_fetch_all_follows_link_headers(mocker):
 
     assert '"name": "repo-one"' in result
     assert '"name": "repo-two"' in result
+
+
+OTHER_ORIGIN_LINKS = [
+    "https://evil.example/user/repos?page=2",
+    "https://api.github.com:8443/user/repos?page=2",
+    "http://api.github.com/user/repos?page=2",
+    "http://api.github.com:443/user/repos?page=2",
+    # requests connects to evil.example, urlsplit reads the host as api.github.com
+    "https://evil.example\\@api.github.com/user/repos?page=2",
+    "//evil.example/user/repos?page=2",
+    "https://[api.github.com/user/repos?page=2",
+]
+
+# URL in the Link header, URL to request
+SAME_ORIGIN_LINKS = [
+    ("https://api.github.com:443/next", "https://api.github.com:443/next"),
+    ("https://API.GitHub.com/next", "https://API.GitHub.com/next"),
+    ("/next", "https://api.github.com/next"),
+    # relative to the URL of the response, not to the one before a redirect
+    ("?page=2", "https://api.github.com/redirected/list?page=2"),
+]
+
+# function that fetches all pages, function that returns a page with one entry
+PAGINATED_LISTS = [
+    pytest.param(
+        lambda: api.list_repositories(20, 1, "pushed", None, "json", fetch_all=True),
+        lambda name: [{"name": name}],
+        id="repositories",
+    ),
+    pytest.param(
+        lambda: api.list_environments("repo", output_format="json", fetch_all=True),
+        lambda name: {"environments": [{"name": name}]},
+        id="environments",
+    ),
+]
+
+
+def _mock_two_pages(mocker, first_page, second_page, next_link):
+    mocker.patch(GET_HEADERS_FUNCTION, return_value={"Authorization": "token fake"})
+    mocker.patch(FETCH_USER_FUNCTION, return_value="test-user")
+
+    first = mocker.Mock()
+    first.status_code = 200
+    first.json.return_value = first_page
+    first.links = {"next": {"url": next_link}}
+    first.url = "https://api.github.com/redirected/list?page=1"
+
+    second = mocker.Mock()
+    second.status_code = 200
+    second.json.return_value = second_page
+    second.links = {}
+
+    return mocker.patch(REQUEST_HANDLER_FUNCTION, side_effect=[first, second])
+
+
+@pytest.mark.parametrize(("list_all", "page"), PAGINATED_LISTS)
+@pytest.mark.parametrize("next_link", OTHER_ORIGIN_LINKS)
+def test_fetch_all_stops_at_other_origin(mocker, caplog, list_all, page, next_link):
+    request_mock = _mock_two_pages(mocker, page("first"), page("second"), next_link)
+
+    result = list_all()
+
+    assert request_mock.call_count == 1
+    assert '"name": "first"' in result
+    assert "The list is incomplete." in caplog.text
+    assert repr(next_link) in caplog.text
+
+
+@pytest.mark.parametrize(("list_all", "page"), PAGINATED_LISTS)
+@pytest.mark.parametrize(("next_link", "next_url"), SAME_ORIGIN_LINKS)
+def test_fetch_all_follows_same_origin(mocker, list_all, page, next_link, next_url):
+    request_mock = _mock_two_pages(mocker, page("first"), page("second"), next_link)
+
+    result = list_all()
+
+    assert request_mock.call_count == 2
+    assert request_mock.call_args.args[1] == next_url
+    assert '"name": "second"' in result
+
+
+def test_list_repositories_fetch_all_uses_configured_origin(mocker):
+    mocker.patch(GET_API_URL_FUNCTION, return_value="https://github.example.com/api/v3")
+    next_link = "https://github.example.com/api/v3/user/repos?page=2"
+    request_mock = _mock_two_pages(
+        mocker, [{"name": "repo-one"}], [{"name": "repo-two"}], next_link
+    )
+
+    api.list_repositories(20, 1, "pushed", None, "json", fetch_all=True)
+
+    assert request_mock.call_count == 2
+    assert request_mock.call_args.args[1] == next_link

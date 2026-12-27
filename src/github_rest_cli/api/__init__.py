@@ -4,7 +4,12 @@ Every public function is re-exported here so that
 ``from github_rest_cli.api import <function>`` keeps working.
 """
 
-from github_rest_cli.api.base import build_url, fetch_user, request_with_handling
+from github_rest_cli.api.base import (
+    build_url,
+    fetch_user,
+    next_page_url,
+    request_with_handling,
+)
 from github_rest_cli.api.dependabot import dependabot_security
 from github_rest_cli.api.environments import (
     delete_environment,
@@ -33,6 +38,7 @@ __all__ = [
     "get_repository",
     "list_environments",
     "list_repositories",
+    "next_page_url",
     "request_with_handling",
     "transfer_repository",
     "update_repository",

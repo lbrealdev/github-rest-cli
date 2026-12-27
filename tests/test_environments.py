@@ -96,6 +96,7 @@ def test_list_environments_fetch_all_follows_link_headers(mocker):
     first = mocker.Mock()
     first.status_code = 200
     first.json.return_value = page1
+    first.url = "https://api.github.com/repos/test-user/my-repo/environments"
     first.links = {
         "next": {
             "url": "https://api.github.com/repos/test-user/my-repo/environments?page=2"
