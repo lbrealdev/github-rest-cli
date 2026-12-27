@@ -35,7 +35,7 @@ These inputs are outside the boundary:
 - repository and environment fields that are printed
 - command arguments that become parts of the request URL
 
-The CLI does not invoke a shell. JSON output is encoded with `json.dumps`. Table output prints API strings as they were returned. `repo list --all` and `environment list --all` follow the next-page URL from the `Link` header. The next-page URL is requested with the same token and is not checked against the API origin.
+The CLI does not invoke a shell. JSON output is encoded with `json.dumps`. Table output prints API strings as they were returned. `repo list --all` and `environment list --all` follow the next-page URL from the `Link` header. The next-page URL is requested with the same token, so it is only followed if its scheme, host, and port match the API origin. Otherwise the CLI prints an error and lists the pages it already has.
 
 ## What to treat as secret
 

@@ -63,7 +63,7 @@ def list_environments(
 
         payload = response.json()
         environments.extend(payload.get("environments") or [])
-        next_url = response.links.get("next", {}).get("url")
+        next_url = base.next_page_url(response)
         next_params = None
 
     return format_environment_list(
