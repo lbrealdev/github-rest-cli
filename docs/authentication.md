@@ -53,5 +53,5 @@ If the token is missing or invalid, API calls fail with an authorization error.
 
 ## See also
 
-- [Configuration](configuration.md) — env vars, settings files, `API_URL`
+- [Configuration](configuration.md) — env vars, settings files, `GITHUB_API_URL`
 - [CLI guide](cli.md) — commands and examples

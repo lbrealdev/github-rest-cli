@@ -25,9 +25,9 @@ Only the latest release receives fixes; older releases are not patched.
 The person running the CLI is trusted. The environment that person set is inside the boundary:
 
 - `GITHUB_AUTH_TOKEN` — the token sent on API requests.
-- `GITHUB_API_URL` — the API origin. When it is unset, the origin is `https://api.github.com`.
+- `GITHUB_API_URL` — the API origin. When it is unset, the origin is `https://api.github.com`. It must use `https://`; a non-HTTPS value is refused.
 
-`settings.toml` and `.secrets.toml` in the working directory are also loaded. They can set `API_URL` and `AUTH_TOKEN`. Those files are not a directory the tool created for itself. Anything that can write the working directory can choose the origin the token is sent to, or can supply the token the tool will use. Do not run the CLI from a directory you do not control.
+`settings.toml` and `.secrets.toml` in the working directory are also loaded. They can supply `AUTH_TOKEN`, but they cannot set the API origin: the origin comes only from `GITHUB_API_URL` or the built-in default. Those files are not a directory the tool created for itself. Anything that can write the working directory can still supply the token the tool will use. Do not run the CLI from a directory you do not control.
 
 These inputs are outside the boundary:
 
