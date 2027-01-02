@@ -1,4 +1,6 @@
 import logging
+import os
+from urllib.parse import urlsplit
 
 from dynaconf.base import ValidationError
 
@@ -8,7 +10,13 @@ logger = logging.getLogger(__name__)
 
 
 def get_api_url() -> str:
-    return settings.get("API_URL", DEFAULT_API_URL).rstrip("/")
+    url = os.environ.get("GITHUB_API_URL", DEFAULT_API_URL).rstrip("/")
+    if urlsplit(url).scheme.lower() != "https":
+        logger.error(
+            "GITHUB_API_URL must use https://. Please update it and try again."
+        )
+        raise SystemExit(1)
+    return url
 
 
 def get_headers():

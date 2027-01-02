@@ -50,7 +50,7 @@ export GITHUB_AUTH_TOKEN="<github-auth-token>"
 > [!NOTE]
 > A classic token with the `repo` scope covers most operations. Fine-grained tokens need repository access with Contents, Administration, Environments, and Dependabot permissions as needed. See [Authentication](docs/authentication.md) for the full scope table and the `.secrets.toml` alternative.
 
-For API URL overrides, settings files, and Dynaconf environments, see [Configuration](docs/configuration.md).
+For `GITHUB_API_URL` overrides, settings files, and Dynaconf environments, see [Configuration](docs/configuration.md).
 
 ## Quick start
 

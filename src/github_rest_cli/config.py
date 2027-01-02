@@ -7,9 +7,6 @@ settings = Dynaconf(
     settings_files=["settings.toml", ".secrets.toml"],
     environments=True,
     env_switcher="SET_ENV",
-    validators=[
-        Validator("API_URL", default=DEFAULT_API_URL),
-    ],
 )
 
 # The CLI will not work if AUTH_TOKEN is not set (GITHUB_AUTH_TOKEN).
